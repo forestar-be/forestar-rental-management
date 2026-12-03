@@ -13,7 +13,8 @@ confidence: draft
 Une location garde **ses** coordonnées (`client*`) et pointe vers la fiche client commune
 (`clientId`). Le serveur dit quels groupes (nom, téléphone, e-mail, adresse) ne correspondent
 plus (`clientOutOfDate`) et renvoie la fiche en regard (`currentClient*`). Tout vient de
-`@forestar-be/core` ≥ 0.8.0 (client d'API, machine d'état du choix de client, décodage des 409) ;
+`@forestar-be/core` ≥ 0.8.2 (client d'API, machine d'état du choix de client, décodage des 409,
+règles de saisie `validateClientFields` / `validateClientDraft`, `clientChoiceForDocument`) ;
 ce dépôt n'a que le rendu MUI et le modèle de la vérification (`src/clients/rentalClientModel.ts`,
 testé par `pnpm run test:rental-client`).
 
@@ -32,8 +33,11 @@ testé par `pnpm run test:rental-client`).
 
 ## Pièges
 
-- `@forestar-be/core@0.8.0` publie sans `peerDependenciesMeta` : sans l'entrée `packageExtensions`
-  de `pnpm-workspace.yaml`, pnpm installe Next dans ce front CRA. À retirer avec un core corrigé.
+- GitHub Packages ne publie pas `peerDependenciesMeta` dans les métadonnées de version (le tarball
+  de core le contient, pnpm ne le voit pas) : sans l'entrée `packageExtensions` (sans version) de
+  `pnpm-workspace.yaml`, pnpm installe Next dans ce front CRA. À garder.
+- Aucune règle de saisie locale : formats et nom viennent de core (`validateClientFields`,
+  `validateClientDraft`), le choix du client part par `clientChoiceForDocument`. Ne pas recopier.
 - Core est ESM seul : le jest de `src/clients` ignore `node_modules` sauf `@forestar-be`
   (`jest.rental-client.config.cjs`). TypeScript 4.7 : pas de `satisfies`.
 - Beaucoup de fichiers (`SingleRental.tsx`, `Home.tsx`, `types.ts`…) sont en CRLF : un

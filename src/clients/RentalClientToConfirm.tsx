@@ -23,6 +23,7 @@ import {
 } from '@mui/material';
 import {
   type ClientChoice,
+  type ClientDocumentControl,
   type ClientInput,
   type ClientsApi,
   type PublicClient,
@@ -35,7 +36,6 @@ import {
   type MatchReason,
   type PublicMatches,
 } from './clientMatches';
-import type { RentalClientControl } from './rentalClientModel';
 
 interface Props {
   /** Coordonnées saisies par le visiteur. */
@@ -44,7 +44,7 @@ interface Props {
   caption?: string;
   api: Pick<ClientsApi, 'search' | 'check'>;
   /** Relie, complète ou crée : la page écrit la location puis se recharge. */
-  onLink: (control: RentalClientControl) => Promise<void> | void;
+  onLink: (control: ClientDocumentControl) => Promise<void> | void;
   busy?: boolean;
 }
 

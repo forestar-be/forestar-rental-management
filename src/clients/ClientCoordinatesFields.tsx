@@ -4,9 +4,13 @@
  */
 import React from 'react';
 import { Box, TextField } from '@mui/material';
-import type { ClientField, ClientInput } from '@forestar-be/core';
+import type {
+  ClientField,
+  ClientFieldErrors,
+  ClientInput,
+} from '@forestar-be/core';
 
-export type ClientFieldErrors = Partial<Record<ClientField, string>>;
+export type { ClientFieldErrors };
 
 const FIELDS: {
   field: ClientField;

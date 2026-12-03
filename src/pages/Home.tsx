@@ -31,9 +31,9 @@ import SearchIcon from '@mui/icons-material/Search';
 import { ClearIcon } from '@mui/x-date-pickers/icons';
 import ConfirmDialog from '../components/ConfirmDialog';
 import { notifyError } from '../utils/notifications';
-import type { ClientChoice } from '@forestar-be/core';
+import { clientChoiceForDocument, type ClientChoice } from '@forestar-be/core';
 import { useRentalClientApi } from '../clients/useClientsApi';
-import { payloadOfClientChoice } from '../clients/rentalClientModel';
+import { rentalColumnsFromClient } from '../clients/rentalClientModel';
 import { clientProblemMessage } from '../clients/clientProblemMessage';
 
 // Validation schema. Les coordonnées du client se valident dans le choix du
@@ -136,7 +136,8 @@ const Home = (): JSX.Element => {
           notifyError('Choisissez ou créez un client avant de créer la location');
           return;
         }
-        const { columns, control } = payloadOfClientChoice(clientChoice);
+        const { control, fields } = clientChoiceForDocument(clientChoice);
+        const columns = rentalColumnsFromClient(fields);
         setLoadingCreate(true);
         const { addons, ...rentalData } = values;
         const payload = {

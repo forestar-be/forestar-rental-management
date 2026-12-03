@@ -86,12 +86,12 @@ import RentalClientVerifyDialog, {
 import RentalClientToConfirm from '../clients/RentalClientToConfirm';
 import { useRentalClientApi } from '../clients/useClientsApi';
 import { clientProblemMessage } from '../clients/clientProblemMessage';
+import type { ClientDocumentControl } from '@forestar-be/core';
 import {
   EDIT_SHARED_WARNING,
   changedClientGroups,
   clientInputFromRental,
   outOfDateColumns,
-  type RentalClientControl,
 } from '../clients/rentalClientModel';
 
 const SingleRental = () => {
@@ -279,7 +279,7 @@ const SingleRental = () => {
 
   // « Client à confirmer » : relie la location à une fiche client, ou en crée une.
   const linkClient = useCallback(
-    async (control: RentalClientControl) => {
+    async (control: ClientDocumentControl) => {
       if (!id || !rental) return;
       setLinkingClient(true);
       try {

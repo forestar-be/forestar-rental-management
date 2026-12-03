@@ -3,13 +3,16 @@ import {
   changedClientGroups,
   clientInputFromRental,
   outOfDateColumns,
-  payloadOfClientChoice,
   rentalColumnsFromClient,
   summarizeVerify,
   verifyChoices,
 } from './rentalClientModel';
 import { describePublicMatches } from './clientMatches';
-import type { PublicClient } from '@forestar-be/core';
+import {
+  validateClientEdit,
+  validateRentalClientDraft,
+} from './clientDraftValidation';
+import { clientChoiceForDocument, type PublicClient } from '@forestar-be/core';
 
 const rental = {
   clientFirstName: 'Camille',
@@ -205,7 +208,7 @@ describe('client à confirmer', () => {
   });
 });
 
-describe('payloadOfClientChoice', () => {
+describe('choix du client -> colonnes de la location', () => {
   const client = {
     id: 7,
     firstName: 'Camille',
@@ -221,29 +224,72 @@ describe('payloadOfClientChoice', () => {
     updatedAt: '',
   } as never;
 
+  // Le choix vient de core (`clientChoiceForDocument`) ; seule la
+  // correspondance vers les colonnes `client*` est locale.
   it('fiche existante : la location reprend la fiche et la relie', () => {
-    const payload = payloadOfClientChoice({ kind: 'existing', client });
-    expect(payload.control).toEqual({ clientId: 7 });
-    expect(payload.columns.clientLastName).toBe('Dubois');
-    expect(payload.columns.clientPostal).toBe('1300');
+    const { control, fields } = clientChoiceForDocument({
+      kind: 'existing',
+      client,
+    });
+    const columns = rentalColumnsFromClient(fields);
+    expect(control).toEqual({ clientId: 7 });
+    expect(columns.clientLastName).toBe('Dubois');
+    expect(columns.clientPostal).toBe('1300');
   });
 
   it('nouveau client : demande une nouvelle fiche', () => {
-    const payload = payloadOfClientChoice({
+    const { control, fields } = clientChoiceForDocument({
       kind: 'new',
       input: { firstName: 'Léa', lastName: 'Martin', phone: '0470 99 88 77' },
     });
-    expect(payload.control).toEqual({ newClient: true });
-    expect(payload.columns.clientFirstName).toBe('Léa');
-    expect(payload.columns.clientEmail).toBe('');
+    const columns = rentalColumnsFromClient(fields);
+    expect(control).toEqual({ newClient: true });
+    expect(columns.clientFirstName).toBe('Léa');
+    expect(columns.clientEmail).toBe('');
+  });
+});
+
+describe('règles de saisie du client', () => {
+  it('nouveau client de location : prénom, nom et téléphone obligatoires', () => {
+    expect(validateRentalClientDraft({})).toEqual({
+      firstName: 'Prénom est requis',
+      lastName: 'Nom est requis',
+      phone: 'Téléphone est requis',
+    });
+    expect(
+      validateRentalClientDraft({
+        firstName: 'Léa',
+        lastName: 'Martin',
+        phone: '0470 99 88 77',
+        email: 'lea@example.be',
+        postalCode: '1300',
+      }),
+    ).toEqual({});
   });
 
-  it('fiche nom seul : complète la fiche', () => {
-    const payload = payloadOfClientChoice({
-      kind: 'complete',
-      client: { id: 3, label: 'x' } as never,
-      input: { firstName: 'Léa', lastName: 'Martin' },
+  it('formats refusés, ceux de core', () => {
+    expect(
+      validateRentalClientDraft({
+        firstName: 'Léa',
+        lastName: 'Martin',
+        phone: 'abc',
+        email: 'pas-un-email',
+        postalCode: '13',
+      }),
+    ).toEqual({
+      phone: 'Numéro de téléphone invalide',
+      email: 'Email invalide',
+      postalCode: 'Code postal invalide',
     });
-    expect(payload.control).toEqual({ completeClientId: 3 });
+  });
+
+  it('modification : un nom est exigé, même avec une entreprise ; pas de téléphone requis', () => {
+    expect(
+      validateClientEdit({ company: 'Jardins SRL' }).lastName,
+    ).toBeTruthy();
+    expect(validateClientEdit({ lastName: 'Martin' })).toEqual({});
+    expect(validateClientEdit({ lastName: 'Martin', email: 'x' })).toEqual({
+      email: 'Email invalide',
+    });
   });
 });
