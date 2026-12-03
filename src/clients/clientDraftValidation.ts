@@ -29,3 +29,28 @@ export function validateRentalClientDraft(
   }
   return errors;
 }
+
+/**
+ * Règles de modification d'une fiche client existante : seuls les formats sont
+ * vérifiés, une fiche « nom seul » reste modifiable sans téléphone ni e-mail.
+ */
+export function validateClientEdit(draft: ClientInput): ClientFieldErrors {
+  const errors: ClientFieldErrors = {};
+  if (
+    !draft.firstName?.trim() &&
+    !draft.lastName?.trim() &&
+    !draft.company?.trim()
+  ) {
+    errors.lastName = 'Un nom ou une entreprise est requis';
+  }
+  if (draft.phone?.trim() && !PHONE_REGEX.test(draft.phone.trim())) {
+    errors.phone = 'Numéro de téléphone invalide';
+  }
+  if (draft.email?.trim() && !EMAIL_REGEX.test(draft.email.trim())) {
+    errors.email = 'Email invalide';
+  }
+  if (draft.postalCode?.trim() && !POSTAL_REGEX.test(draft.postalCode.trim())) {
+    errors.postalCode = 'Code postal invalide';
+  }
+  return errors;
+}

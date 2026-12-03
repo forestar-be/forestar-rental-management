@@ -12,6 +12,7 @@ import LightModeIcon from '@mui/icons-material/LightMode';
 import HomeIcon from '@mui/icons-material/Home';
 import PrecisionManufacturingIcon from '@mui/icons-material/PrecisionManufacturing';
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
+import PeopleIcon from '@mui/icons-material/People';
 import { useTheme } from '@mui/material/styles';
 import LogoutIcon from '@mui/icons-material/Logout';
 import SettingsIcon from '@mui/icons-material/Settings';
@@ -137,6 +138,20 @@ const Header = ({ onSidebarOpen }: Props): JSX.Element => {
                   variant="contained"
                 >
                   Locations
+                </Button>
+                <Button
+                  component="a"
+                  href={`/clients`}
+                  onClick={(e: React.MouseEvent<HTMLAnchorElement>) => {
+                    e.preventDefault();
+                    navigateSafely(`/clients`);
+                  }}
+                  aria-label="Clients"
+                  color={theme.palette.mode === 'dark' ? 'warning' : 'inherit'}
+                  startIcon={<PeopleIcon fontSize="medium" />}
+                  variant="contained"
+                >
+                  Clients
                 </Button>
                 <Button
                   component="a"

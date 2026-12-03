@@ -50,6 +50,8 @@ interface Props {
   caption?: React.ReactNode | string;
   /** Pastille orange : la valeur n'est pas à jour avec la fiche client (FORESTAR-248). */
   outOfDate?: boolean;
+  /** Pleine largeur sur téléphone : une valeur longue (e-mail) ne déborde plus. */
+  fullWidthOnMobile?: boolean;
 }
 
 const DatePickerField: React.FC<Props> = ({
@@ -181,6 +183,7 @@ const SingleField: React.FC<Props> = ({
   shouldDisableDate,
   caption,
   outOfDate = false,
+  fullWidthOnMobile = false,
 }) => {
   const readOnlyEmailSet = new Set(
     readOnlyGuests.map(({ email }) => email.trim().toLowerCase()),
@@ -200,7 +203,11 @@ const SingleField: React.FC<Props> = ({
   }, [emails, handleEditEmailGuestByIndex, handleRemoveEmailGuest, valueType]);
 
   return (
-    <Grid item xs={xs ?? (isMultiline ? 12 : 6)}>
+    <Grid
+      item
+      xs={fullWidthOnMobile ? 12 : (xs ?? (isMultiline ? 12 : 6))}
+      sm={xs ?? (isMultiline ? 12 : 6)}
+    >
       {isEditing ? (
         valueType === 'date' ? (
           <DatePickerField

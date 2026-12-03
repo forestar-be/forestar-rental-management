@@ -10,6 +10,7 @@ import { useAuth } from '../hooks/AuthProvider';
 import {
   Box,
   CircularProgress,
+  useMediaQuery,
   ImageList,
   Typography,
   TextField,
@@ -81,6 +82,8 @@ const Home = (): JSX.Element => {
 
   const { clients: clientsApi } = useRentalClientApi();
   const [clientChoice, setClientChoice] = useState<ClientChoice | null>(null);
+  // Téléphone : deux machines par ligne ; la grille de six colonnes débordait de l'écran.
+  const isNarrow = useMediaQuery('(max-width:600px)');
   const [loadingCreate, setLoadingCreate] = useState(false);
   const [open, setOpen] = useState(false);
   const [selectedMachine, setSelectedMachine] =
@@ -208,6 +211,8 @@ const Home = (): JSX.Element => {
         display="flex"
         justifyContent="space-between"
         alignItems="center"
+        flexWrap="wrap"
+        gap={1}
         sx={{ paddingTop: 1, marginBottom: 2 }}
       >
         <Typography variant="h6">Ajout d'une location</Typography>
@@ -216,7 +221,7 @@ const Home = (): JSX.Element => {
           variant="outlined"
           value={filterText}
           size="small"
-          sx={{ minWidth: 450 }}
+          sx={{ minWidth: { xs: 0, sm: 450 }, width: { xs: '100%', sm: 'auto' } }}
           onChange={(e) => setFilterText(e.target.value)}
           InputProps={{
             endAdornment: (
@@ -248,7 +253,12 @@ const Home = (): JSX.Element => {
           <CircularProgress size={48} color="primary" />
         </Box>
       ) : (
-        <ImageList rowHeight={250} variant="quilted" cols={6} gap={8}>
+        <ImageList
+          rowHeight={250}
+          variant="quilted"
+          cols={isNarrow ? 2 : 6}
+          gap={8}
+        >
           {filteredMachines.map((item) => (
             <MachineRentedImageItem
               key={item.id}

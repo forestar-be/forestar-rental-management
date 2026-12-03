@@ -1046,6 +1046,7 @@ const SingleRental = () => {
                     handleChange={handleChange}
                     size="small"
                     outOfDate={staleColumns.has('clientEmail')}
+                    fullWidthOnMobile
                   />
                   <SingleField
                     label="Téléphone"
