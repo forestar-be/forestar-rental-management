@@ -89,6 +89,15 @@ const ClientPicker = ({ api, onChange, validateDraft }: Props) => {
   const resultCount = state.results.length;
 
   const card = useMemo(() => ({ p: 1.5, borderRadius: 1.5 }) as const, []);
+  // Une fiche déjà proposée par « Est-ce lui ? » ne se répète pas dans « Noms proches ».
+  const similar = useMemo(() => {
+    const completable = new Set(
+      (state.check?.candidates ?? []).map((candidate) => candidate.id),
+    );
+    return (state.check?.similar ?? []).filter(
+      (client) => !completable.has(client.id),
+    );
+  }, [state.check]);
 
   return (
     <Box data-testid="client-picker">
@@ -254,12 +263,12 @@ const ClientPicker = ({ api, onChange, validateDraft }: Props) => {
             </Box>
           )}
 
-          {state.check.similar.length > 0 && (
+          {similar.length > 0 && (
             <Box component="section" aria-label="Noms proches">
               <Typography variant="subtitle1" sx={{ fontWeight: 500, mb: 1 }}>
                 Noms proches
               </Typography>
-              {state.check.similar.map((client) => (
+              {similar.map((client) => (
                 <Paper
                   key={client.id}
                   variant="outlined"
