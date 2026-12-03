@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom';
 import {
   Box,
   Button,
@@ -79,6 +79,20 @@ import {
 } from '../utils/rentalStatus.util';
 import { useUnsavedChanges } from '../hooks/UnsavedChangesProvider';
 import { getDeliveryGuestDisplay } from '../utils/rentalGuests.util';
+import RentalClientStaleLine from '../clients/RentalClientStaleLine';
+import RentalClientVerifyDialog, {
+  type VerifyMode,
+} from '../clients/RentalClientVerifyDialog';
+import RentalClientToConfirm from '../clients/RentalClientToConfirm';
+import { useRentalClientApi } from '../clients/useClientsApi';
+import { clientProblemMessage } from '../clients/clientProblemMessage';
+import type { ClientDocumentControl } from '@forestar-be/core';
+import {
+  EDIT_SHARED_WARNING,
+  changedClientGroups,
+  clientInputFromRental,
+  outOfDateColumns,
+} from '../clients/rentalClientModel';
 
 const SingleRental = () => {
   const theme = useTheme();
@@ -119,6 +133,10 @@ const SingleRental = () => {
   const [customAmount, setCustomAmount] = useState('');
   const [paymentDeadlineHours, setPaymentDeadlineHours] = useState('24');
   const [paymentActionLoading, setPaymentActionLoading] = useState(false);
+  const { clients: clientsApi } = useRentalClientApi();
+  // « Vérifier » (écran 1b) ou la vérification qui précède « Modifier » (1c).
+  const [verifyMode, setVerifyMode] = useState<VerifyMode | null>(null);
+  const [linkingClient, setLinkingClient] = useState(false);
 
   const totalPrice = useMemo(() => {
     return calculateTotalPrice(rental, priceShipping);
@@ -193,10 +211,13 @@ const SingleRental = () => {
         return true;
       } catch (error) {
         const updateError = error as Error;
+        const clientMessage = clientProblemMessage(error);
         if (String(updateError?.message).includes('overlapping_rental')) {
           newNotificationUpdating.error(
             'Les dates de location sont déjà prises',
           );
+        } else if (clientMessage) {
+          newNotificationUpdating.error(clientMessage);
         } else {
           newNotificationUpdating.error(
             `Une erreur s'est produite lors de la mise à jour de la location : ${updateError.message}`,
@@ -211,6 +232,12 @@ const SingleRental = () => {
 
   const switchEditing = useCallback(async () => {
     if (!isEditing) {
+      // Location pas à jour avec sa fiche client : on choisit d'abord les
+      // coordonnées à garder, puis le formulaire s'ouvre (écran 1c).
+      if (rental?.clientOutOfDate?.length) {
+        setVerifyMode('beforeEdit');
+        return;
+      }
       setIsEditing(true);
       return;
     }
@@ -235,6 +262,47 @@ const SingleRental = () => {
       setIsEditing(false);
     }
   }, [isEditing, rental, initialRental, updateRentalData]);
+
+  // Location à jour renvoyée par « Vérifier » ; la machine n'y figure pas.
+  const handleVerifyApplied = useCallback(
+    (updated: MachineRentalWithMachineRented, message: string) => {
+      if (!rental) return;
+      const newRental = { ...updated, machineRented: rental.machineRented };
+      setRental(newRental);
+      setInitialRental(cloneDeep(newRental));
+      toast.success(message);
+      if (verifyMode === 'beforeEdit') setIsEditing(true);
+      setVerifyMode(null);
+    },
+    [rental, verifyMode],
+  );
+
+  // « Client à confirmer » : relie la location à une fiche client, ou en crée une.
+  const linkClient = useCallback(
+    async (control: ClientDocumentControl) => {
+      if (!id || !rental) return;
+      setLinkingClient(true);
+      try {
+        const updated = await updateMachineRental(id, control, auth.token);
+        const newRental = { ...updated, machineRented: rental.machineRented };
+        setRental(newRental);
+        setInitialRental(cloneDeep(newRental));
+        toast.success(
+          control.newClient
+            ? 'Fiche client créée et reliée à la location.'
+            : 'Location reliée à la fiche client.',
+        );
+      } catch (error) {
+        toast.error(
+          clientProblemMessage(error) ??
+            `Impossible de relier la fiche client : ${(error as Error).message}`,
+        );
+      } finally {
+        setLinkingClient(false);
+      }
+    },
+    [id, rental, auth.token],
+  );
 
   const handleChange = useCallback(
     (value: string | Date | number | null | boolean, name: string) => {
@@ -314,7 +382,10 @@ const SingleRental = () => {
       setAcceptDialogOpen(false);
       toast.success('Réservation acceptée. Les instructions ont été envoyées.');
     } catch (error) {
-      toast.error(`Acceptation impossible : ${(error as Error).message}`);
+      toast.error(
+        clientProblemMessage(error) ??
+          `Acceptation impossible : ${(error as Error).message}`,
+      );
     } finally {
       setPaymentActionLoading(false);
     }
@@ -615,6 +686,15 @@ const SingleRental = () => {
     setFileURL,
   ]);
 
+  // Coordonnées de la location que la fiche client ne porte plus (points orange).
+  const staleColumns = outOfDateColumns(rental?.clientOutOfDate);
+  const sharedWarning =
+    isEditing &&
+    rental?.clientId != null &&
+    initialRental != null &&
+    rental != null &&
+    changedClientGroups(initialRental, rental).length > 0;
+
   if (loading) {
     return <MachineLoading />;
   }
@@ -788,6 +868,7 @@ const SingleRental = () => {
                 size="small"
                 startIcon={<CheckCircleIcon />}
                 onClick={validateRental}
+                disabled={!rental.clientId}
               >
                 Valider
               </Button>
@@ -810,6 +891,7 @@ const SingleRental = () => {
               ? 'Cette location a été encodée en interne avant la séparation des parcours'
               : 'Cette location'}{' '}
           et n'est pas encore confirmée : elle ne réserve pas la machine.
+          {!rental.clientId && ' Confirmez d’abord le client pour la valider.'}
         </Alert>
       )}
 
@@ -868,20 +950,72 @@ const SingleRental = () => {
         </Alert>
       )}
 
+      {rental && !rental.clientId && rental.status !== 'CANCELLED' && (
+        <RentalClientToConfirm
+          declared={clientInputFromRental(initialRental ?? rental)}
+          caption={
+            rental.origin === 'PUBLIC_SITE' && rental.createdAt
+              ? `Saisi sur forestar.be le ${dayjs(rental.createdAt).format('DD/MM/YYYY')}`
+              : undefined
+          }
+          api={clientsApi}
+          onLink={linkClient}
+          busy={linkingClient}
+        />
+      )}
+
+      {rental && verifyMode && (
+        <RentalClientVerifyDialog
+          open
+          mode={verifyMode}
+          rental={rental}
+          onClose={() => setVerifyMode(null)}
+          onApplied={handleVerifyApplied}
+        />
+      )}
+
       {rental && (
         <Grid container spacing={3}>
           {/* Client Information Card */}
           <Grid item xs={12} md={6}>
             <Card elevation={3} sx={{ height: '100%', borderRadius: 2 }}>
               <CardHeader
-                title="Informations Client"
+                title="Client"
                 sx={{
                   backgroundColor: theme.palette.primary.main,
                   color: theme.palette.primary.contrastText,
                   py: 1.5,
                 }}
+                action={
+                  rental.clientId ? (
+                    <Button
+                      component={RouterLink}
+                      to={`/clients/${rental.clientId}`}
+                      color="inherit"
+                      size="small"
+                      sx={{ mt: 0.5, mr: 1 }}
+                    >
+                      Voir la fiche client
+                    </Button>
+                  ) : null
+                }
               />
               <CardContent sx={{ p: 3 }}>
+                {!isEditing && (
+                  <RentalClientStaleLine
+                    groups={rental.clientOutOfDate}
+                    onVerify={() => setVerifyMode('verify')}
+                    disabled={paymentActionLoading}
+                    signedContract={Boolean(rental.finalTermsPdfId)}
+                    onOpenContract={openTermsInNewTab}
+                    openingContract={loadingAgreement}
+                  />
+                )}
+                {sharedWarning && (
+                  <Alert severity="warning" sx={{ mb: 2 }}>
+                    {EDIT_SHARED_WARNING}
+                  </Alert>
+                )}
                 <Grid container spacing={2}>
                   <SingleField
                     label="Prénom"
@@ -891,6 +1025,7 @@ const SingleRental = () => {
                     isEditing={isEditing}
                     handleChange={handleChange}
                     size="small"
+                    outOfDate={staleColumns.has('clientFirstName')}
                   />
                   <SingleField
                     label="Nom"
@@ -900,6 +1035,7 @@ const SingleRental = () => {
                     isEditing={isEditing}
                     handleChange={handleChange}
                     size="small"
+                    outOfDate={staleColumns.has('clientLastName')}
                   />
                   <SingleField
                     label="Email"
@@ -909,6 +1045,8 @@ const SingleRental = () => {
                     isEditing={isEditing}
                     handleChange={handleChange}
                     size="small"
+                    outOfDate={staleColumns.has('clientEmail')}
+                    fullWidthOnMobile
                   />
                   <SingleField
                     label="Téléphone"
@@ -918,6 +1056,7 @@ const SingleRental = () => {
                     isEditing={isEditing}
                     handleChange={handleChange}
                     size="small"
+                    outOfDate={staleColumns.has('clientPhone')}
                   />
                   {(isEditing || rental.clientCompany) && (
                     <SingleField
@@ -928,6 +1067,7 @@ const SingleRental = () => {
                       isEditing={isEditing}
                       handleChange={handleChange}
                       size="small"
+                      outOfDate={staleColumns.has('clientCompany')}
                       xs={12}
                     />
                   )}
@@ -940,6 +1080,7 @@ const SingleRental = () => {
                       isEditing={isEditing}
                       handleChange={handleChange}
                       size="small"
+                      outOfDate={staleColumns.has('clientAddress')}
                       xs={12}
                     />
                   )}
@@ -952,6 +1093,7 @@ const SingleRental = () => {
                       isEditing={isEditing}
                       handleChange={handleChange}
                       size="small"
+                      outOfDate={staleColumns.has('clientPostal')}
                     />
                   )}
                   {(isEditing || rental.clientCity) && (
@@ -963,6 +1105,7 @@ const SingleRental = () => {
                       isEditing={isEditing}
                       handleChange={handleChange}
                       size="small"
+                      outOfDate={staleColumns.has('clientCity')}
                     />
                   )}
                   {(isEditing || rental.clientMessage) && (

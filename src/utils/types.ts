@@ -1,3 +1,5 @@
+import type { RentalClientState } from '@forestar-be/core';
+
 export interface MachineRentalAddon {
   addonName: string;
   price: number;
@@ -22,7 +24,7 @@ export const RENTAL_ORIGIN_SITES: Record<RentalOrigin, string | null> = {
   UNKNOWN: null,
 };
 
-export interface MachineRental {
+export interface MachineRental extends Partial<RentalClientState> {
   id: string;
   machineRentedId: string;
   variantId?: number | null;
@@ -81,6 +83,10 @@ export type MachineRentalToCreate = Omit<
   // Le paiement d'une location créée en interne est suivi à la main : le back
   // en déduit le statut, aucun champ de paiement n'est envoyé.
   paid?: boolean;
+  // Fiche client commune (FORESTAR-248) : `clientId`, `completeClientId` ou
+  // `newClient` accompagne les coordonnées de la location, une seule à la fois.
+  completeClientId?: number;
+  newClient?: boolean;
 };
 
 export interface MaintenanceHistory {

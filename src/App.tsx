@@ -17,6 +17,8 @@ import MachineRentedTable from './pages/MachineRentedTable';
 import NotFoundPage from './pages/NotFoundPage';
 import MachineRentalTable from './pages/MachineRentalTable';
 import SingleRental from './pages/SingleRental';
+import Clients from './pages/Clients';
+import ClientPage from './pages/ClientPage';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { Provider as ReduxProvider } from 'react-redux';
@@ -105,6 +107,11 @@ const App = (): JSX.Element => {
                               <Route
                                 path="/locations/:id"
                                 element={<SingleRental />}
+                              />
+                              <Route path="/clients" element={<Clients />} />
+                              <Route
+                                path="/clients/:id"
+                                element={<ClientPage />}
                               />
                               <Route
                                 path="/parametres"

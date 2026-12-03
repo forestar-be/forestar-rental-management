@@ -48,6 +48,10 @@ interface Props {
   noValueDisplay?: string;
   shouldDisableDate?: (date: dayjs.Dayjs) => boolean;
   caption?: React.ReactNode | string;
+  /** Pastille orange : la valeur n'est pas à jour avec la fiche client (FORESTAR-248). */
+  outOfDate?: boolean;
+  /** Pleine largeur sur téléphone : une valeur longue (e-mail) ne déborde plus. */
+  fullWidthOnMobile?: boolean;
 }
 
 const DatePickerField: React.FC<Props> = ({
@@ -178,6 +182,8 @@ const SingleField: React.FC<Props> = ({
   noValueDisplay = '-',
   shouldDisableDate,
   caption,
+  outOfDate = false,
+  fullWidthOnMobile = false,
 }) => {
   const readOnlyEmailSet = new Set(
     readOnlyGuests.map(({ email }) => email.trim().toLowerCase()),
@@ -197,7 +203,11 @@ const SingleField: React.FC<Props> = ({
   }, [emails, handleEditEmailGuestByIndex, handleRemoveEmailGuest, valueType]);
 
   return (
-    <Grid item xs={xs ?? (isMultiline ? 12 : 6)}>
+    <Grid
+      item
+      xs={fullWidthOnMobile ? 12 : (xs ?? (isMultiline ? 12 : 6))}
+      sm={xs ?? (isMultiline ? 12 : 6)}
+    >
       {isEditing ? (
         valueType === 'date' ? (
           <DatePickerField
@@ -275,6 +285,23 @@ const SingleField: React.FC<Props> = ({
             <Typography variant="subtitle1" noWrap>
               {label} :
             </Typography>
+          )}
+          {outOfDate && (
+            <Tooltip title="Pas à jour avec la fiche client" arrow>
+              <Box
+                component="span"
+                role="img"
+                aria-label="Pas à jour avec la fiche client"
+                sx={{
+                  width: 8,
+                  height: 8,
+                  borderRadius: '50%',
+                  bgcolor: 'warning.main',
+                  alignSelf: 'center',
+                  flexShrink: 0,
+                }}
+              />
+            </Tooltip>
           )}
           {valueType === 'boolean' ? (
             <Chip

@@ -10,6 +10,7 @@ import { useAuth } from '../hooks/AuthProvider';
 import {
   Box,
   CircularProgress,
+  useMediaQuery,
   ImageList,
   Typography,
   TextField,
@@ -30,23 +31,14 @@ import SearchIcon from '@mui/icons-material/Search';
 import { ClearIcon } from '@mui/x-date-pickers/icons';
 import ConfirmDialog from '../components/ConfirmDialog';
 import { notifyError } from '../utils/notifications';
+import { clientChoiceForDocument, type ClientChoice } from '@forestar-be/core';
+import { useRentalClientApi } from '../clients/useClientsApi';
+import { rentalColumnsFromClient } from '../clients/rentalClientModel';
+import { clientProblemMessage } from '../clients/clientProblemMessage';
 
-const phoneRegex =
-  /^(\+?[1-9]\d{0,2}[-.\s]?)?(0?\d{1,4}[-.\s]?\d{1,4}[-.\s]?\d{1,9}(?:[-.\s]?\d{1,9})?)$/;
-const postalRegex = /^[0-9]{4,5}$/;
-
-// Validation schema
+// Validation schema. Les coordonnées du client se valident dans le choix du
+// client (`ClientPicker`, FORESTAR-248) : le formulaire n'en garde que le choix.
 const validationSchema = yup.object({
-  clientFirstName: yup.string().required('Prénom est requis'),
-  clientLastName: yup.string().required('Nom est requis'),
-  clientPhone: yup
-    .string()
-    .matches(phoneRegex, 'Numéro de téléphone invalide')
-    .required('Téléphone est requis'),
-  clientEmail: yup.string().email('Email invalide'),
-  clientAddress: yup.string(),
-  clientCity: yup.string(),
-  clientPostal: yup.string().matches(postalRegex, 'Code postal invalide'),
   rentalDate: yup
     .string()
     .nullable()
@@ -88,6 +80,10 @@ const Home = (): JSX.Element => {
     }
   };
 
+  const { clients: clientsApi } = useRentalClientApi();
+  const [clientChoice, setClientChoice] = useState<ClientChoice | null>(null);
+  // Téléphone : deux machines par ligne ; la grille de six colonnes débordait de l'écran.
+  const isNarrow = useMediaQuery('(max-width:600px)');
   const [loadingCreate, setLoadingCreate] = useState(false);
   const [open, setOpen] = useState(false);
   const [selectedMachine, setSelectedMachine] =
@@ -136,10 +132,18 @@ const Home = (): JSX.Element => {
         }
         // remove empty guests
         values.guests = values.guests.filter((guest) => !!guest);
+        if (!clientChoice) {
+          notifyError('Choisissez ou créez un client avant de créer la location');
+          return;
+        }
+        const { control, fields } = clientChoiceForDocument(clientChoice);
+        const columns = rentalColumnsFromClient(fields);
         setLoadingCreate(true);
         const { addons, ...rentalData } = values;
         const payload = {
           ...rentalData,
+          ...columns,
+          ...control,
           rentalAddons: (addons || []).map((a) => ({
             addonName: a.addonName,
             quantity: 1,
@@ -152,8 +156,11 @@ const Home = (): JSX.Element => {
         refreshMachineRentedList();
         handleClose(true);
       } catch (error) {
+        const clientMessage = clientProblemMessage(error);
         if (String((error as Error)?.message).includes('overlapping_rental')) {
           notifyError('Les dates de location sont déjà prises');
+        } else if (clientMessage) {
+          notifyError(clientMessage);
         } else {
           notifyError(
             `Une erreur s'est produite lors de la création de la location: ${error}`,
@@ -168,9 +175,10 @@ const Home = (): JSX.Element => {
 
   const formEdited = useMemo(() => {
     return (
+      clientChoice !== null ||
       JSON.stringify(formik.values) !== JSON.stringify(formik.initialValues)
     );
-  }, [formik.values, formik.initialValues]);
+  }, [clientChoice, formik.values, formik.initialValues]);
 
   const handleClose = (doNotConfirm?: boolean) => {
     if (formEdited && !doNotConfirm) {
@@ -178,6 +186,7 @@ const Home = (): JSX.Element => {
     } else {
       setOpen(false);
       setSelectedMachine(null);
+      setClientChoice(null);
       formik.resetForm();
     }
   };
@@ -186,6 +195,7 @@ const Home = (): JSX.Element => {
     setConfirmOpen(false);
     setOpen(false);
     setSelectedMachine(null);
+    setClientChoice(null);
     formik.resetForm();
   };
 
@@ -202,6 +212,8 @@ const Home = (): JSX.Element => {
         display="flex"
         justifyContent="space-between"
         alignItems="center"
+        flexWrap="wrap"
+        gap={1}
         sx={{ paddingTop: 1, marginBottom: 2 }}
       >
         <Typography variant="h6">Ajout d'une location</Typography>
@@ -210,7 +222,7 @@ const Home = (): JSX.Element => {
           variant="outlined"
           value={filterText}
           size="small"
-          sx={{ minWidth: 450 }}
+          sx={{ minWidth: { xs: 0, sm: 450 }, width: { xs: '100%', sm: 'auto' } }}
           onChange={(e) => setFilterText(e.target.value)}
           InputProps={{
             endAdornment: (
@@ -242,7 +254,12 @@ const Home = (): JSX.Element => {
           <CircularProgress size={48} color="primary" />
         </Box>
       ) : (
-        <ImageList rowHeight={250} variant="quilted" cols={6} gap={8}>
+        <ImageList
+          rowHeight={250}
+          variant="quilted"
+          cols={isNarrow ? 2 : 6}
+          gap={8}
+        >
           {filteredMachines.map((item) => (
             <MachineRentedImageItem
               key={item.id}
@@ -257,6 +274,9 @@ const Home = (): JSX.Element => {
         open={open}
         onClose={handleClose}
         loadingCreate={loadingCreate}
+        clientApi={clientsApi}
+        clientChoice={clientChoice}
+        onClientChange={setClientChoice}
         formik={formik}
         onChangeRentalDate={(date) =>
           formik.setFieldValue(
