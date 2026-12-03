@@ -12,6 +12,7 @@ import {
   MachineRentedWithImage,
 } from './types';
 
+import { HttpError } from '@forestar-be/core';
 import { getSessionClient, SSO_ENABLED } from '../hooks/session';
 
 const API_URL = process.env.REACT_APP_API_URL;
@@ -101,11 +102,15 @@ const apiRequest = async (
 
   if (!response.ok) {
     console.error(`${response.statusText} ${response.status}`, data);
+    // `HttpError` garde le statut et le corps : `decodeClientProblem` lit le
+    // `code` des 409 de la fiche client (`client_conflict`, `client_out_of_date`…).
     if (typeof data === 'string' && data) {
-      throw new Error(data);
+      throw new HttpError(data, response.status);
     }
-    throw new Error(
+    throw new HttpError(
       data?.message || `${response.statusText} ${response.status}`,
+      response.status,
+      data,
     );
   }
 

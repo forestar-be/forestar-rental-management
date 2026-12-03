@@ -15,6 +15,7 @@ import {
   CLIENT_DIFF_GROUP_LABELS,
   type ClientCheckChoice,
   type ClientCheckChoices,
+  type ClientChoice,
   type ClientDiffGroup,
   type ClientField,
   type ClientInput,
@@ -266,3 +267,33 @@ export function changedClientGroups(
 
 /** Avertissement de l'édition quand une coordonnée d'une location reliée change. */
 export const EDIT_SHARED_WARNING = `La fiche client sera aussi modifiée. ${CLIENT_SHARED_NOTICE}`;
+
+/** Ce que le choix du client ajoute à la location envoyée au serveur. */
+export interface ClientChoicePayload {
+  /** Coordonnées de la location (colonnes `client*`). */
+  columns: Record<RentalClientColumn, string>;
+  /** Une seule indication : fiche choisie, fiche complétée ou nouvelle fiche. */
+  control: { clientId?: number; completeClientId?: number; newClient?: true };
+}
+
+export function payloadOfClientChoice(
+  choice: ClientChoice,
+): ClientChoicePayload {
+  switch (choice.kind) {
+    case 'existing':
+      return {
+        columns: rentalColumnsFromClient(choice.client),
+        control: { clientId: choice.client.id },
+      };
+    case 'complete':
+      return {
+        columns: rentalColumnsFromClient(choice.input),
+        control: { completeClientId: choice.client.id },
+      };
+    case 'new':
+      return {
+        columns: rentalColumnsFromClient(choice.input),
+        control: { newClient: true },
+      };
+  }
+}

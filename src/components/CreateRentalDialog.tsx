@@ -41,6 +41,9 @@ import {
   getPriceShipping,
 } from '../store/selectors/configSelectors';
 import { getDeliveryGuestDisplay } from '../utils/rentalGuests.util';
+import type { ClientChoice, ClientsApi } from '@forestar-be/core';
+import ClientPicker from '../clients/ClientPicker';
+import { validateRentalClientDraft } from '../clients/clientDraftValidation';
 
 dayjs.extend(utc);
 dayjs.extend(timezone);
@@ -50,6 +53,11 @@ const CreateRentalDialog = (props: {
   open: boolean;
   onClose: () => void;
   loadingCreate: boolean;
+  /** Recherche et contrôle des fiches clients (à mémoïser). */
+  clientApi: Pick<ClientsApi, 'search' | 'check'>;
+  /** Le client choisi, ou `null` tant qu'aucun ne l'est. */
+  clientChoice: ClientChoice | null;
+  onClientChange: (choice: ClientChoice | null) => void;
   formik: {
     initialValues: MachineRentalToCreate;
     initialErrors: FormikErrors<unknown>;
@@ -295,136 +303,16 @@ const CreateRentalDialog = (props: {
               gap: 2,
             }}
           >
-            <TextField
-              autoFocus
-              margin="dense"
-              name="clientFirstName"
-              label="Prénom"
-              type="text"
-              fullWidth
-              value={props.formik.values.clientFirstName}
-              onChange={props.formik.handleChange}
-              error={
-                props.formik.touched.clientFirstName &&
-                Boolean(props.formik.errors.clientFirstName)
-              }
-              helperText={
-                props.formik.touched.clientFirstName &&
-                props.formik.errors.clientFirstName
-              }
-            />
-            <TextField
-              margin="dense"
-              name="clientLastName"
-              label="Nom"
-              type="text"
-              fullWidth
-              value={props.formik.values.clientLastName}
-              onChange={props.formik.handleChange}
-              error={
-                props.formik.touched.clientLastName &&
-                Boolean(props.formik.errors.clientLastName)
-              }
-              helperText={
-                props.formik.touched.clientLastName &&
-                props.formik.errors.clientLastName
-              }
-            />
-            <TextField
-              margin="dense"
-              name="clientPhone"
-              label="Téléphone"
-              type="text"
-              fullWidth
-              value={props.formik.values.clientPhone}
-              onChange={props.formik.handleChange}
-              error={
-                props.formik.touched.clientPhone &&
-                Boolean(props.formik.errors.clientPhone)
-              }
-              helperText={
-                props.formik.touched.clientPhone &&
-                props.formik.errors.clientPhone
-              }
-            />
-            <TextField
-              margin="dense"
-              name="clientEmail"
-              label="Email"
-              type="email"
-              fullWidth
-              value={props.formik.values.clientEmail}
-              onChange={props.formik.handleChange}
-              error={
-                props.formik.touched.clientEmail &&
-                Boolean(props.formik.errors.clientEmail)
-              }
-              helperText={
-                props.formik.touched.clientEmail &&
-                props.formik.errors.clientEmail
-              }
-            />
-            <TextField
-              margin="dense"
-              name="clientAddress"
-              label="Adresse"
-              type="text"
-              fullWidth
-              sx={{ gridColumn: { md: 'span 2' } }}
-              value={props.formik.values.clientAddress}
-              onChange={props.formik.handleChange}
-              error={
-                props.formik.touched.clientAddress &&
-                Boolean(props.formik.errors.clientAddress)
-              }
-              helperText={
-                props.formik.touched.clientAddress &&
-                props.formik.errors.clientAddress
-              }
-            />
-            <TextField
-              margin="dense"
-              name="clientPostal"
-              label="Code postal"
-              type="text"
-              fullWidth
-              value={props.formik.values.clientPostal}
-              onChange={props.formik.handleChange}
-              error={
-                props.formik.touched.clientPostal &&
-                Boolean(props.formik.errors.clientPostal)
-              }
-              helperText={
-                props.formik.touched.clientPostal &&
-                props.formik.errors.clientPostal
-              }
-            />
-            <TextField
-              margin="dense"
-              name="clientCity"
-              label="Ville"
-              type="text"
-              fullWidth
-              value={props.formik.values.clientCity}
-              onChange={props.formik.handleChange}
-              error={
-                props.formik.touched.clientCity &&
-                Boolean(props.formik.errors.clientCity)
-              }
-              helperText={
-                props.formik.touched.clientCity &&
-                props.formik.errors.clientCity
-              }
-            />
-            <TextField
-              margin="dense"
-              name="clientCompany"
-              label="Entreprise"
-              type="text"
-              fullWidth
-              value={props.formik.values.clientCompany}
-              onChange={props.formik.handleChange}
-            />
+            <Box sx={{ gridColumn: { md: 'span 2' } }}>
+              <Typography variant="subtitle2" sx={{ mb: 1 }}>
+                Client
+              </Typography>
+              <ClientPicker
+                api={props.clientApi}
+                onChange={props.onClientChange}
+                validateDraft={validateRentalClientDraft}
+              />
+            </Box>
             <TextField
               margin="dense"
               name="clientMessage"
@@ -661,7 +549,11 @@ const CreateRentalDialog = (props: {
             <Button onClick={props.onClose} color="secondary">
               Annuler
             </Button>
-            <Button type="submit" color="primary">
+            <Button
+              type="submit"
+              color="primary"
+              disabled={!props.clientChoice}
+            >
               Créer
             </Button>
           </DialogActions>

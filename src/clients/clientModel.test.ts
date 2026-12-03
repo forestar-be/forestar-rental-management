@@ -3,6 +3,7 @@ import {
   changedClientGroups,
   clientInputFromRental,
   outOfDateColumns,
+  payloadOfClientChoice,
   rentalColumnsFromClient,
   summarizeVerify,
   verifyChoices,
@@ -201,5 +202,48 @@ describe('client à confirmer', () => {
         candidates: [],
       }).note,
     ).toBeNull();
+  });
+});
+
+describe('payloadOfClientChoice', () => {
+  const client = {
+    id: 7,
+    firstName: 'Camille',
+    lastName: 'Dubois',
+    company: '',
+    phone: '0470 11 22 33',
+    email: 'camille@example.be',
+    address: 'Rue X 12',
+    postalCode: '1300',
+    city: 'Wavre',
+    origin: 'RENTAL',
+    createdAt: '',
+    updatedAt: '',
+  } as never;
+
+  it('fiche existante : la location reprend la fiche et la relie', () => {
+    const payload = payloadOfClientChoice({ kind: 'existing', client });
+    expect(payload.control).toEqual({ clientId: 7 });
+    expect(payload.columns.clientLastName).toBe('Dubois');
+    expect(payload.columns.clientPostal).toBe('1300');
+  });
+
+  it('nouveau client : demande une nouvelle fiche', () => {
+    const payload = payloadOfClientChoice({
+      kind: 'new',
+      input: { firstName: 'Léa', lastName: 'Martin', phone: '0470 99 88 77' },
+    });
+    expect(payload.control).toEqual({ newClient: true });
+    expect(payload.columns.clientFirstName).toBe('Léa');
+    expect(payload.columns.clientEmail).toBe('');
+  });
+
+  it('fiche nom seul : complète la fiche', () => {
+    const payload = payloadOfClientChoice({
+      kind: 'complete',
+      client: { id: 3, label: 'x' } as never,
+      input: { firstName: 'Léa', lastName: 'Martin' },
+    });
+    expect(payload.control).toEqual({ completeClientId: 3 });
   });
 });
