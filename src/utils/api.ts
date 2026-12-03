@@ -13,6 +13,7 @@ import {
 } from './types';
 
 import { HttpError } from '@forestar-be/core';
+import type { RentalClientControl } from '../clients/rentalClientModel';
 import { getSessionClient, SSO_ENABLED } from '../hooks/session';
 
 const API_URL = process.env.REACT_APP_API_URL;
@@ -276,7 +277,8 @@ export const fetchMachineRentalById = async (
 
 export const updateMachineRental = async (
   id: string,
-  data: Partial<MachineRental>,
+  // `clientId` vient déjà de `Partial<MachineRental>` (FORESTAR-248).
+  data: Partial<MachineRental> & Omit<RentalClientControl, 'clientId'>,
   token: string,
 ): Promise<MachineRental> => {
   const response = await apiRequest(

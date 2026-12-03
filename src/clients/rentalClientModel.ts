@@ -273,7 +273,14 @@ export interface ClientChoicePayload {
   /** Coordonnées de la location (colonnes `client*`). */
   columns: Record<RentalClientColumn, string>;
   /** Une seule indication : fiche choisie, fiche complétée ou nouvelle fiche. */
-  control: { clientId?: number; completeClientId?: number; newClient?: true };
+  control: RentalClientControl;
+}
+
+/** Ce que le corps d'une location dit de sa fiche client. */
+export interface RentalClientControl {
+  clientId?: number;
+  completeClientId?: number;
+  newClient?: true;
 }
 
 export function payloadOfClientChoice(
