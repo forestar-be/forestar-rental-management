@@ -39,7 +39,7 @@
     "@ag-grid-community/react": "^32.3.0",
     "@emotion/react": "^11.11.1",
     "@emotion/styled": "^11.11.0",
-    "@forestar-be/core": "^0.8.2",
+    "@forestar-be/core": "^0.9.0",
     "@mui/icons-material": "^6.1.2",
     "@mui/lab": "^6.0.0-beta.17",
     "@mui/material": "^6.1.2",

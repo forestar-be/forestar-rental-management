@@ -25,6 +25,10 @@ import { Button } from '@mui/material';
 import { useUnsavedChanges } from '../hooks/UnsavedChangesProvider';
 import AccountMenu from '../components/AccountMenu';
 import AppMenu from '../components/AppMenu';
+import {
+  ClientsToReviewPill,
+  useClientsToReviewBadge,
+} from '../clients/ClientsToReviewBadge';
 
 interface Props {
   onSidebarOpen: () => void;
@@ -41,6 +45,7 @@ const Header = ({ onSidebarOpen }: Props): JSX.Element => {
   const [header] = useState<HeaderProps>(headerData);
   const navigate = useNavigate();
   const { confirmNavigation } = useUnsavedChanges();
+  const clientsBadge = useClientsToReviewBadge();
   const navigateSafely = (path: string) => {
     if (confirmNavigation()) navigate(path);
   };
@@ -146,12 +151,20 @@ const Header = ({ onSidebarOpen }: Props): JSX.Element => {
                     e.preventDefault();
                     navigateSafely(`/clients`);
                   }}
-                  aria-label="Clients"
+                  aria-label={
+                    clientsBadge ? `Clients, ${clientsBadge.label}` : 'Clients'
+                  }
                   color={theme.palette.mode === 'dark' ? 'warning' : 'inherit'}
                   startIcon={<PeopleIcon fontSize="medium" />}
                   variant="contained"
                 >
                   Clients
+                  {clientsBadge && (
+                    <ClientsToReviewPill
+                      badge={clientsBadge}
+                      contrast={theme.palette.mode === 'dark'}
+                    />
+                  )}
                 </Button>
                 <Button
                   component="a"
