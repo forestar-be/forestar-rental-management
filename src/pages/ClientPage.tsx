@@ -59,6 +59,16 @@ const inputOf = (client: ClientDetail): ClientInput => ({
   city: client.city,
 });
 
+/** Lu par les lecteurs d'écran seulement : le bouton sort de l'application. */
+const SR_ONLY = {
+  position: 'absolute',
+  width: 1,
+  height: 1,
+  overflow: 'hidden',
+  clip: 'rect(0 0 0 0)',
+  whiteSpace: 'nowrap',
+} as const;
+
 const ClientPage = () => {
   const { id } = useParams<{ id: string }>();
   const { clients } = useRentalClientApi();
@@ -365,6 +375,24 @@ const ClientPage = () => {
                     />
                     {card.alert}
                   </Typography>
+                )}
+                {card.action && card.href && (
+                  <Button
+                    component="a"
+                    href={card.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    variant="contained"
+                    color="warning"
+                    size="small"
+                    disableElevation
+                    sx={{ mt: 1.5, textTransform: 'none' }}
+                  >
+                    {card.action}&nbsp;<span aria-hidden>↗</span>
+                    <Box component="span" sx={SR_ONLY}>
+                      (nouvel onglet)
+                    </Box>
+                  </Button>
                 )}
               </CardContent>
             </Card>
