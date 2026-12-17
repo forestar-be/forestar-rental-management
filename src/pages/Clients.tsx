@@ -3,7 +3,7 @@
  * téléphone ou e-mail ; une ligne ouvre la fiche client.
  */
 import React, { useMemo } from 'react';
-import { Link as RouterLink } from 'react-router-dom';
+import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import {
   Alert,
   Box,
@@ -34,6 +34,7 @@ const Clients = () => {
   // Sans requête, toutes les fiches : la liste est utile avant toute frappe.
   const search = useClientSearch({ api: clients, minQueryLength: 0 });
   const rows = useMemo(() => search.results.slice(0, 200), [search.results]);
+  const navigate = useNavigate();
 
   return (
     <Box sx={{ p: { xs: 2, md: 4 } }}>
@@ -52,10 +53,16 @@ const Clients = () => {
           size="small"
           type="search"
           label="Rechercher un client"
-          placeholder="Nom, téléphone ou e-mail"
+          placeholder="Nom, téléphone, e-mail ou n° client"
           autoComplete="off"
           value={search.query}
           onChange={(event) => search.setQuery(event.target.value)}
+          onKeyDown={(event) => {
+            // FORESTAR-249 (P-5) : Entrée ouvre la seule fiche exacte.
+            if (event.key !== 'Enter') return;
+            event.preventDefault();
+            if (search.exactMatch) navigate(`/clients/${search.exactMatch.id}`);
+          }}
           sx={{ minWidth: { sm: 360 }, width: { xs: '100%', sm: 'auto' } }}
           InputProps={{
             endAdornment: (
@@ -96,6 +103,14 @@ const Clients = () => {
                   >
                     {clientTitle(client)}
                   </Link>
+                  <Typography
+                    component="span"
+                    variant="body2"
+                    color="text.secondary"
+                  >
+                    {' · '}n° {client.id}
+                    {client.code ? ` · ${client.code}` : ''}
+                  </Typography>
                   <Typography
                     variant="body2"
                     color="text.secondary"

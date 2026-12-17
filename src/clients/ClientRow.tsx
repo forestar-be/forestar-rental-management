@@ -3,8 +3,9 @@
  * confirmer) : nom et numéro, coordonnées, historique, puis l'action.
  */
 import React from 'react';
-import { Box, Typography } from '@mui/material';
+import { Box, Chip, Typography } from '@mui/material';
 import {
+  CLIENT_SEARCH_MATCH_LABELS,
   clientContactLine,
   clientTitle,
   type ClientSummary,
@@ -51,8 +52,17 @@ const ClientRow = ({ client, reasons, action }: Props) => {
           {clientTitle(client)}
           <Typography component="span" variant="body2" color="text.secondary">
             {' · '}
-            fiche n° {client.id}
+            n° {client.id}
+            {'code' in client && client.code ? ` · ${client.code}` : ''}
           </Typography>
+          {'match' in client && client.match && (
+            // FORESTAR-249 : ce qui a retrouvé la fiche exactement.
+            <Chip
+              size="small"
+              label={CLIENT_SEARCH_MATCH_LABELS[client.match]}
+              sx={{ ml: 1 }}
+            />
+          )}
         </Typography>
         {reasons}
         {(contact || history) && (

@@ -86,7 +86,10 @@ import RentalClientVerifyDialog, {
 import RentalClientToConfirm from '../clients/RentalClientToConfirm';
 import { useRentalClientApi } from '../clients/useClientsApi';
 import { clientProblemMessage } from '../clients/clientProblemMessage';
-import type { ClientDocumentControl } from '@forestar-be/core';
+import {
+  clientNumberLabel,
+  type ClientDocumentControl,
+} from '@forestar-be/core';
 import {
   EDIT_SHARED_WARNING,
   changedClientGroups,
@@ -981,6 +984,11 @@ const SingleRental = () => {
             <Card elevation={3} sx={{ height: '100%', borderRadius: 2 }}>
               <CardHeader
                 title="Client"
+                // FORESTAR-249 (P-6) : le numéro de la fiche reliée.
+                subheader={
+                  rental.clientId ? clientNumberLabel(rental.clientId) : null
+                }
+                subheaderTypographyProps={{ color: 'inherit' }}
                 sx={{
                   backgroundColor: theme.palette.primary.main,
                   color: theme.palette.primary.contrastText,

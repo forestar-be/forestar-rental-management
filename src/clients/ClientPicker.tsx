@@ -24,6 +24,7 @@ import {
   useClientPicker,
   type ClientChoice,
   type ClientsApi,
+  isClientQuerySearchable,
 } from '@forestar-be/core';
 import ClientCoordinatesFields, {
   type ClientFieldErrors,
@@ -85,7 +86,9 @@ const ClientPicker = ({ api, onChange, validateDraft }: Props) => {
   };
 
   const trimmed = state.query.trim();
-  const tooShort = trimmed.length < MIN_QUERY_LENGTH;
+  const tooShort = !isClientQuerySearchable(trimmed, MIN_QUERY_LENGTH);
+  // FORESTAR-249 (P-5) : la seule fiche exacte, qu'Entrée choisit.
+  const exact = controller.exactMatch;
   const resultCount = state.results.length;
 
   const card = useMemo(() => ({ p: 1.5, borderRadius: 1.5 }) as const, []);
@@ -109,11 +112,20 @@ const ClientPicker = ({ api, onChange, validateDraft }: Props) => {
             size="small"
             fullWidth
             autoComplete="off"
-            placeholder="Nom, téléphone ou e-mail"
+            placeholder="Nom, téléphone, e-mail ou n° client"
             value={state.query}
             onChange={(event) => controller.setQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key !== 'Enter') return;
+              event.preventDefault();
+              if (exact) controller.pick(exact);
+            }}
             helperText={
-              tooShort ? 'Tapez au moins trois caractères.' : undefined
+              tooShort
+                ? 'Tapez au moins trois caractères, ou un n° client.'
+                : exact
+                  ? 'Entrée pour choisir la fiche mise en avant.'
+                  : undefined
             }
           />
           {state.searching && <CircularProgress size={20} />}
@@ -129,8 +141,11 @@ const ClientPicker = ({ api, onChange, validateDraft }: Props) => {
                   <ListItem key={client.id} disableGutters sx={{ py: 0.5 }}>
                     <Button
                       fullWidth
-                      variant="outlined"
-                      color="inherit"
+                      variant={
+                        exact?.id === client.id ? 'contained' : 'outlined'
+                      }
+                      color={exact?.id === client.id ? 'primary' : 'inherit'}
+                      data-exact={exact?.id === client.id ? '' : undefined}
                       onClick={() => controller.pick(client)}
                       sx={{
                         textTransform: 'none',
