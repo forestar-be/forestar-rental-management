@@ -30,6 +30,8 @@ testé par `pnpm run test:rental-client`).
   locations, cartes courtes des autres domaines). Pas de fusion ici (403 sous `/rental-mngt`) ;
   la carte « Dolibarr » de `buildClientRecap` est retirée : le mot n'apparaît pas dans les
   écrans de location.
+- La règle téléphone de core 0.10.1 s'applique à la création et à la modification du
+  numéro ; dans l'édition de la fiche, un ancien numéro inchangé ne bloque pas une autre correction.
 
 ## Pièges
 

@@ -118,7 +118,7 @@ const ClientPage = () => {
 
   const save = async () => {
     if (!client) return;
-    const found = validateClientEdit(draft);
+    const found = validateClientEdit(draft, client.phone);
     setErrors(found);
     if (Object.keys(found).length > 0) return;
     setSaving(true);

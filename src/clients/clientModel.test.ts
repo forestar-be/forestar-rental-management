@@ -292,4 +292,15 @@ describe('règles de saisie du client', () => {
       email: 'Email invalide',
     });
   });
+
+  it('modification : ne valide à nouveau le téléphone que s’il a changé', () => {
+    expect(validateClientEdit({ lastName: 'Martin', phone: '0' }, '0')).toEqual(
+      {},
+    );
+    expect(
+      validateClientEdit({ lastName: 'Martin', phone: '0' }, '0470 99 88 77'),
+    ).toEqual({
+      phone: 'Numéro de téléphone invalide',
+    });
+  });
 });

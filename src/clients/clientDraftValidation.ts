@@ -24,9 +24,13 @@ export function validateRentalClientDraft(
  * (le serveur refuse une fiche sans, même avec une entreprise), puis les
  * formats. Une fiche « nom seul » reste modifiable sans téléphone ni e-mail.
  */
-export function validateClientEdit(draft: ClientInput): ClientFieldErrors {
-  const errors = validateClientFields(draft);
-  const nameProblem = validateClientDraft(draft);
+export function validateClientEdit(
+  draft: ClientInput,
+  originalPhone?: ClientInput['phone'],
+): ClientFieldErrors {
+  const phone = draft.phone === originalPhone ? undefined : draft.phone;
+  const errors = validateClientFields({ ...draft, phone });
+  const nameProblem = validateClientDraft(draft, {});
   if (nameProblem) errors.lastName = nameProblem;
   return errors;
 }
