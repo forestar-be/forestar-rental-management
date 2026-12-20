@@ -141,15 +141,20 @@ const ClientPicker = ({ api, onChange, validateDraft }: Props) => {
                   <ListItem key={client.id} disableGutters sx={{ py: 0.5 }}>
                     <Button
                       fullWidth
-                      variant={
-                        exact?.id === client.id ? 'contained' : 'outlined'
-                      }
+                      variant="outlined"
                       color={exact?.id === client.id ? 'primary' : 'inherit'}
                       data-exact={exact?.id === client.id ? '' : undefined}
                       onClick={() => controller.pick(client)}
                       sx={{
                         textTransform: 'none',
                         justifyContent: 'flex-start',
+                        // Mise en avant lisible : fond léger et bord marqué, jamais un fond
+                        // plein sous du texte secondaire (contraste mesuré à 1,4:1 en recette).
+                        ...(exact?.id === client.id && {
+                          borderWidth: 2,
+                          bgcolor: 'action.selected',
+                          '&:hover': { borderWidth: 2 },
+                        }),
                       }}
                     >
                       <ClientRow client={client} />

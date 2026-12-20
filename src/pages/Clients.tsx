@@ -22,12 +22,14 @@ import {
 } from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
 import {
-  clientContactLine,
+  clientContactParts,
+  clientReferenceParts,
   clientOriginLabel,
   clientTitle,
   useClientSearch,
 } from '@forestar-be/core';
 import { useRentalClientApi } from '../clients/useClientsApi';
+import ClientLabelParts from '../clients/ClientLabelParts';
 
 const Clients = () => {
   const { clients } = useRentalClientApi();
@@ -108,19 +110,19 @@ const Clients = () => {
                     variant="body2"
                     color="text.secondary"
                   >
-                    {' · '}n° {client.id}
-                    {client.code ? ` · ${client.code}` : ''}
+                    {' · '}
+                    <ClientLabelParts parts={clientReferenceParts(client)} />
                   </Typography>
                   <Typography
                     variant="body2"
                     color="text.secondary"
                     sx={{ display: { xs: 'block', md: 'none' } }}
                   >
-                    {clientContactLine(client)}
+                    <ClientLabelParts parts={clientContactParts(client)} />
                   </Typography>
                 </TableCell>
                 <TableCell sx={{ display: { xs: 'none', md: 'table-cell' } }}>
-                  {clientContactLine(client)}
+                  <ClientLabelParts parts={clientContactParts(client)} />
                 </TableCell>
                 <TableCell sx={{ display: { xs: 'none', sm: 'table-cell' } }}>
                   {clientOriginLabel(client.origin)}

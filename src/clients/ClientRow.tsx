@@ -3,14 +3,15 @@
  * confirmer) : nom et numéro, coordonnées, historique, puis l'action.
  */
 import React from 'react';
-import { Box, Chip, Typography } from '@mui/material';
+import { Box, Typography } from '@mui/material';
 import {
-  CLIENT_SEARCH_MATCH_LABELS,
-  clientContactLine,
+  clientContactParts,
+  clientReferenceParts,
   clientTitle,
   type ClientSummary,
   type PublicClient,
 } from '@forestar-be/core';
+import ClientLabelParts from './ClientLabelParts';
 
 const plural = (count: number, one: string) =>
   `${count} ${one}${count > 1 ? 's' : ''}`;
@@ -32,7 +33,9 @@ interface Props {
 
 const ClientRow = ({ client, reasons, action }: Props) => {
   const history = clientHistoryLine(client);
-  const contact = clientContactLine(client);
+  const match = 'match' in client ? client.match : null;
+  const contact = clientContactParts({ ...client, match });
+  const code = 'code' in client ? client.code : null;
   return (
     <Box
       sx={{
@@ -50,28 +53,29 @@ const ClientRow = ({ client, reasons, action }: Props) => {
           sx={{ fontWeight: 500, overflowWrap: 'anywhere' }}
         >
           {clientTitle(client)}
-          <Typography component="span" variant="body2" color="text.secondary">
-            {' · '}
-            n° {client.id}
-            {'code' in client && client.code ? ` · ${client.code}` : ''}
-          </Typography>
-          {'match' in client && client.match && (
-            // FORESTAR-249 : ce qui a retrouvé la fiche exactement.
-            <Chip
-              size="small"
-              label={CLIENT_SEARCH_MATCH_LABELS[client.match]}
-              sx={{ ml: 1 }}
-            />
-          )}
+        </Typography>
+        <Typography
+          variant="body2"
+          color="text.secondary"
+          sx={{ overflowWrap: 'anywhere' }}
+        >
+          <ClientLabelParts
+            parts={clientReferenceParts({ id: client.id, code, match })}
+          />
         </Typography>
         {reasons}
-        {(contact || history) && (
+        {(contact.length > 0 || history) && (
           <Typography
             variant="body2"
             color="text.secondary"
             sx={{ overflowWrap: 'anywhere' }}
           >
-            {[contact, history].filter(Boolean).join(' · ')}
+            <ClientLabelParts
+              parts={[
+                ...contact,
+                ...(history ? [{ value: history, strong: false }] : []),
+              ]}
+            />
           </Typography>
         )}
       </Box>
